@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Laboratorium Termiczne</title>
+<meta name="claude:search" content="Interaktywny symulator termiczny smartfonów. Porównuje dwa telefony (Realme GT Master Edition i RedMagic 12 Pro) w temperaturach od −120°C do +120°C, z widokiem 360°, prześwietleniem X-Ray, szronem, przegrzaniem, szokiem termicznym, ładowaniem 65W/120W, zmianą materiału obudowy i podświetleniem RGB. Podobny do gry-laboratorium lub wirtualnego testu wytrzymałości. Zawiera też obciążenie CPU i GPU, telemetrię SoC, baterii i matrycy, throttling, modyfikacje chłodzenia, warunki otoczenia, zalanie wodą, scenariusze testowe i raport z wykresem.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--tx:#141a26;--mut:#5d6879;--line:#d5dbe6;--acc:#2f6bff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0f17;--card:#151b27;--tx:#e8edf6;--mut:#93a0b5;--line:#262f40;--acc:#5b8cff}}
+:root[data-theme="dark"]{--bg:#0b0f17;--card:#151b27;--tx:#e8edf6;--mut:#93a0b5;--line:#262f40;--acc:#5b8cff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+#stage{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.col{text-align:center;min-width:0}
+.wrap{perspective:700px;height:min(62vw,300px);display:flex;justify-content:center;align-items:center;position:relative}
+.sc{transition:transform .2s}
+.phone{width:min(31vw,138px);aspect-ratio:9/19;position:relative;transform-style:preserve-3d}
+.face{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;overflow:hidden;border:2px solid #0008}
+.back{transform:rotateY(180deg)}
+.skin{position:absolute;inset:0;transition:opacity .15s}
+.front .skin{background:#05070c;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:11px;gap:4px}
+.front .skin b{font-size:22px}
+.front.off .skin{background:#000;color:#6cf}
+.back .skin{background:linear-gradient(145deg,var(--m1),var(--m2))}
+.cam{position:absolute;top:8px;left:8px;width:34%;height:20%;border-radius:12px;background:#0006;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px}
+.cam i{border-radius:50%;background:radial-gradient(#3a4a6a,#06080d 70%);border:1.5px solid #9aa}
+.logo{position:absolute;bottom:14px;width:100%;text-align:center;font-size:10px;letter-spacing:1px;color:#fff9;font-weight:700}
+.xr{position:absolute;inset:0;background:#031018;opacity:0;pointer-events:none}
+.xr>*{position:absolute}
+.cpu{top:20%;left:50%;width:34%;aspect-ratio:1;margin-left:-6%;border-radius:5px;border:1.5px solid #fff8;font-size:8px;color:#fff;display:flex;align-items:center;justify-content:center}
+.bat{bottom:8%;left:12%;width:76%;height:36%;border-radius:8px;border:2px solid #7fb;background:linear-gradient(90deg,#16c784 var(--b,100%),#0a2a24 var(--b,100%));transition:.2s}
+.xc{top:7%;left:9%;width:12%;aspect-ratio:1;border-radius:50%;border:2px solid #9cf;box-shadow:0 18px 0 -1px #0000,0 0 0 2px #0000}
+.xc2{top:7%;left:25%;width:12%;aspect-ratio:1;border-radius:50%;border:2px solid #9cf}
+.fan{top:22%;left:6%;width:26%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#8ff 0 20deg,#0000 20deg 60deg);border:2px solid #8ff}
+.pipe{top:42%;left:8%;width:84%;height:4px;border-radius:3px;background:#2bd4ff;box-shadow:0 12px 0 #2bd4ff}
+.fx{position:absolute;inset:0;pointer-events:none}
+.frost{background:radial-gradient(circle at 30% 20%,#fff,#cfe9ff 40%,#9fd0ff8c 75%);mix-blend-mode:screen}
+.heat{background:radial-gradient(circle at 50% 70%,#ff2a00,#ff7a00aa 55%,#ff000055)}
+.debris{position:absolute;width:9px;height:14px;background:#555;border-radius:2px;left:50%;top:50%;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.boom .sc{animation:boom .5s ease-out forwards}
+@keyframes boom{50%{transform:scale(1.9);filter:brightness(3) saturate(3)}100%{transform:scale(2.6);opacity:0}}
+.wreck{position:absolute;font-size:13px;font-weight:700;color:#f55;display:none}
+.boom .wreck{display:block}
+.name{font-weight:700;font-size:13px}.t{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.st{font-size:12px;min-height:30px}.mt{font-size:11px;color:var(--mut)}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+button{flex:1;min-width:0;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:13px}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.red{background:#d9382c;color:#fff;border-color:#d9382c}
+#amb{font-weight:800;color:var(--tx)}
+.tel{font-size:11px;margin-top:4px;text-align:left}canvas{background:#0001;border-radius:8px}</style>
+</head>
+<body>
+<h1>Laboratorium Termiczne</h1>
+<p class="sub">Test ekstremalnych temperatur (−120°C do +120°C) w czasie rzeczywistym</p>
+
+<div class="card"><div id="stage"></div></div>
+
+<div class="card">
+<label>Temperatura otoczenia <span id="amb">25°C</span></label>
+<input id="T" type="range" min="-120" max="120" value="25">
+<div class="row"><button data-t="-120">−120°</button><button data-t="0">0°</button><button data-t="25">25°</button><button data-t="120">+120°</button></div>
+<div class="row"><button id="shock" class="red">⚡ Szok termiczny −120° → +120°</button></div>
+<div class="row"><button id="reset">Przywróć telefony</button></div>
+</div>
+
+<div class="card">
+<label>Obrót 360° <span id="rv">ekran</span></label>
+<input id="R" type="range" min="0" max="360" value="0">
+<label>Prześwietlenie X-Ray <span id="xv">0%</span></label>
+<input id="X" type="range" min="0" max="100" value="0">
+<label>Ładowanie</label>
+<div class="row" id="chg"><button data-v="0" class="on">Wył.</button><button data-v="65">65 W</button><button data-v="120">120 W</button></div>
+<label>Materiał obudowy</label>
+<div class="row" id="mat"><button data-v="glass" class="on">Szkło</button><button data-v="ti">Tytan</button><button data-v="pl">Plastik</button></div>
+<label>Podświetlenie RGB reagujące na ciepło</label>
+<div class="row"><button id="rgb" class="on">RGB włączone</button></div>
+</div>
+<div class="card">
+<label>Obciążenie obliczeniowe</label>
+<div class="row" id="load"><button data-v="0" class="on">Brak</button><button data-v="1">Gra 3D</button><button data-v="2">Wideo 8K</button></div>
+<label>Modyfikacje chłodzenia</label>
+<div class="row"><button data-m="lm">Ciekły metal</button><button data-m="vc">Komora parowa</button><button data-m="pel">Peltier</button></div>
+<div class="row"><button id="ln2">❄ Ciekły azot</button><button id="water">💧 Zalej wodą</button></div>
+<label>Warunki otoczenia</label>
+<div class="row" id="env"><button data-v="norm" class="on">Normalne</button><button data-v="sun">Pustynia</button><button data-v="snow">Zamieć</button><button data-v="vac">Próżnia</button></div>
+</div>
+<div class="card">
+<label>Scenariusze testowe</label>
+<div class="row"><button data-sc="age">Cykl starzenia ±70°</button></div>
+<div class="row"><button data-sc="des">Pustynia + gra</button><button data-sc="snow">Zamieć + 8K</button></div>
+<div class="row"><button id="stopSc">Zatrzymaj</button><button id="repBtn" class="on">📊 Raport</button></div>
+</div>
+<div class="card" id="rep" style="display:none"><b>📊 Raport z testu</b>
+<canvas id="chart" width="640" height="300" style="width:100%"></canvas>
+<div class="mt">Linia ciągła: SoC, przerywana: bateria. Niebieski: Realme, czerwony: RedMagic.</div>
+<div id="repT" class="st"></div></div>
+<p class="mt" style="text-align:center">Symulacja uproszczona, służy do zabawy i nauki.</p>
+
+<script>
+var MAT={glass:{k:.06,a:'#7ea8d8',b:'#2c4a78'},ti:{k:.09,a:'#b9bec6',b:'#6f757f'},pl:{k:.035,a:'#f3c14a',b:'#c9851a'}};
+var P=[{id:'a',name:'Realme GT Master Edition',fan:false,cool:1},{id:'b',name:'RedMagic 12 Pro',fan:true,cool:.45}];
+var S={amb:25,mat:'glass',chg:0,rgb:true,rot:0,x:0};
+var $=function(i){return document.getElementById(i)};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var AC=null;
+function boomSound(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var n=AC.sampleRate*1.2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
+for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);
+var s=AC.createBufferSource(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;s.buffer=b;s.connect(f);f.connect(AC.destination);s.start()}catch(e){}}
+
+function xr(p){return '<div class="xr"><div class="cpu"></div><div class="bat"></div><div class="xc"></div><div class="xc2"></div>'+(p.fan?'<div class="fan"></div><div class="pipe"></div>':'')+'</div>'}
+P.forEach(function(p){
+ p.t=25;p.dead=false;p.ang=0;
+ var d=document.createElement('div');d.className='col';d.id='c'+p.id;
+ d.innerHTML='<div class="wrap"><div class="sc"><div class="phone">'+
+ '<div class="face front"><div class="skin"><span>12:30</span><b class="tx"></b><span class="sx">OK</span></div>'+xr(p)+'<div class="fx frost"></div><div class="fx heat"></div></div>'+
+ '<div class="face back"><div class="skin"><div class="cam"><i></i><i></i><i></i><i></i></div><div class="logo">'+(p.fan?'REDMAGIC':'realme')+'</div></div>'+xr(p)+'<div class="fx frost"></div><div class="fx heat"></div></div>'+
+ '</div></div><div class="wreck">💥 ZNISZCZONY</div></div>'+
+ '<div class="name">'+p.name+'</div><div class="t"></div><div class="st"></div><div class="mt"></div><div class="tel"></div>';
+ $('stage').appendChild(d);p.el=d;
+});
+
+function boom(p){
+ if(p.dead)return;p.dead=true;p.el.classList.add('boom');
+ var w=p.el.querySelector('.wrap');
+ for(var i=0;i<16;i++){var s=document.createElement('span');s.className='debris';
+  s.style.setProperty('--dx',(Math.random()*200-100)+'px');s.style.setProperty('--dy',(Math.random()*200-100)+'px');s.style.setProperty('--r',(Math.random()*720)+'deg');
+  s.style.background=['#555','#e33','#fa0','#888'][i%4];w.appendChild(s);
+  setTimeout(function(e){e.remove()},1000,s)}
+ boomSound();
+}
+
+function tick0(){
+ var m=MAT[S.mat];
+ P.forEach(function(p){
+  if(p.dead)return;
+  var canCharge=p.t>-90&&p.t<100;
+  var load=canCharge?S.chg*.12*p.cool:0;
+  p.t+=(S.amb+load-p.t)*m.k*(p.fan?.9:1);
+  if(Math.abs(S.amb-p.t)>170){boom(p);return}
+  var t=p.t,f=clamp((-t-10)/80,0,1),h=clamp((t-45)/55,0,1),sw=clamp((t-85)/30,0,1);
+  var frozen=t<-90,hue=Math.round(220-clamp((t+120)/240,0,1)*220);
+  var cap=t<0?clamp(100+t*.8,0,100):(t>45?clamp(100-(t-45)*1.2,0,100):100);if(frozen)cap=0;
+  var e=p.el;
+  e.querySelectorAll('.frost').forEach(function(x){x.style.opacity=f*.85});
+  e.querySelectorAll('.heat').forEach(function(x){x.style.opacity=h*.7});
+  e.querySelector('.sc').style.transform='scale('+(1+.09*sw)+')';
+  e.querySelectorAll('.bat').forEach(function(x){x.style.setProperty('--b',cap+'%')});
+  e.querySelectorAll('.cpu').forEach(function(x){var c='hsl('+hue+' 85% 50%)';x.style.background=c;x.textContent='CPU '+Math.round(t+(frozen?0:18+S.chg*.1))+'°'});
+  var fr=e.querySelector('.front');fr.classList.toggle('off',frozen);
+  e.querySelector('.tx').textContent=Math.round(t)+'°C';
+  e.querySelector('.sx').textContent=frozen?'❄ ZAMARZNIĘTY':t>100?'🔥 KRYTYCZNE':t>60?'⚠ Throttling':t<-40?'Mróz':'OK';
+  var ph=e.querySelector('.phone');
+  var glow=S.rgb?'0 0 '+(10+Math.abs(t)/5)+'px hsl('+hue+' 100% 55%)':'none';
+  e.querySelectorAll('.face').forEach(function(x){x.style.boxShadow=glow});
+  e.querySelector('.t').textContent=Math.round(t)+'°C';
+  var msg=frozen?'Zamarznięty, bateria nie działa':t<-40?'Szron, spadek pojemności baterii':t>100?'Obudowa puchnie, bateria na granicy':t>60?'Przegrzanie, procesor zwalnia':'Pracuje normalnie';
+  e.querySelector('.st').textContent=msg;
+  var rpm=p.fan&&t>-60?Math.round(1500+clamp(t-20,0,100)*60):0;
+  p.rpm=rpm;
+  e.querySelector('.mt').textContent='Bateria '+Math.round(cap)+'%'+(S.chg&&canCharge?' · ładowanie '+S.chg+' W':S.chg?' · ładowanie zablokowane':'')+(p.fan?' · wentylator '+rpm+' obr/min':'');
+ });
+ var m2=MAT[S.mat];
+ document.documentElement.style.setProperty('--m1',m2.a);document.documentElement.style.setProperty('--m2',m2.b);
+}
+function frame(){
+ P.forEach(function(p){
+  var ph=p.el.querySelector('.phone');ph.style.transform='rotateY('+S.rot+'deg)';
+  if(p.fan&&!p.dead){p.ang+=p.rpm/600;p.el.querySelectorAll('.fan').forEach(function(x){x.style.transform='rotate('+p.ang+'deg)'})}
+  p.el.querySelectorAll('.xr').forEach(function(x){x.style.opacity=S.x});
+  p.el.querySelectorAll('.skin').forEach(function(x){x.style.opacity=1-S.x*.9});
+ });
+ requestAnimationFrame(frame);
+}
+function setT(v){S.amb=+v;$('T').value=v;$('amb').textContent=(v>0?'+':'')+v+'°C'}
+$('T').oninput=function(){setT(this.value)};
+document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){setT(b.dataset.t)}});
+$('R').oninput=function(){S.rot=+this.value;$('rv').textContent=S.rot<45||S.rot>315?'ekran':(S.rot>135&&S.rot<225?'tył':S.rot+'°')};
+$('X').oninput=function(){S.x=this.value/100;$('xv').textContent=this.value+'%'};
+function seg(id,key,num){var bs=$(id).querySelectorAll('button');bs.forEach(function(b){b.onclick=function(){bs.forEach(function(x){x.classList.remove('on')});b.classList.add('on');S[key]=num?+b.dataset.v:b.dataset.v}})}
+seg('chg','chg',true);seg('mat','mat',false);
+$('rgb').onclick=function(){S.rgb=!S.rgb;this.classList.toggle('on',S.rgb);this.textContent=S.rgb?'RGB włączone':'RGB wyłączone'};
+$('shock').onclick=function(){setT(-120);setTimeout(function(){setT(120)},4000)};
+$('reset').onclick=function(){setT(25);P.forEach(function(p){p.t=25;p.dead=false;p.el.classList.remove('boom')})};
+var ENV={norm:0,sun:25,snow:-30,vac:0},tc=0,scT=[];
+S.load=0;S.env='norm';S.mod={lm:0,vc:0,pel:0};S.log=[];
+function rs(p){p.soc=25;p.bt=25;p.scr=25;p.th=1;p.maxS=25;p.maxB=25;p.maxC=25;p.thS=0;p.thN=0;p.short=false;p.ice=false;p.why='';p.note='';p.noteT=0;p.cpu=0;p.gpu=0}
+P.forEach(rs);
+function row(n,v){return '<div style="display:flex;justify-content:space-between"><span>'+n+'</span><b>'+Math.round(v)+'°C</b></div>'}
+function sync(id,v){document.querySelectorAll('#'+id+' button').forEach(function(b){b.classList.toggle('on',b.dataset.v==v)})}
+function tick(){
+ var ambR=S.amb,ae=clamp(ambR+ENV[S.env],-120,120),m=MAT[S.mat],k0=m.k;
+ S.amb=ae;if(S.env==='vac')m.k=k0*.25;
+ tick0();
+ m.k=k0;S.amb=ambR;
+ P.forEach(function(p){
+  var e=p.el;
+  if(p.dead){e.querySelector('.wreck').textContent=p.why||'💥 ZNISZCZONY';return}
+  var cf=p.cool*(S.mod.lm?.85:1)*(S.mod.vc?.8:1)*(S.env==='vac'?2.5:1),pel=S.mod.pel;
+  p.soc+=(p.t+[0,38,30][S.load]*cf*p.th-(pel?25:0)-p.soc)*.15;
+  p.bt+=(p.t+S.chg*.12*p.cool*(S.env==='vac'?2:1)+.15*(p.soc-p.t)+(pel?3:0)-p.bt)*.05;
+  p.scr+=((ae+p.t)/2-p.scr)*.1;
+  if(p.ice&&p.t>5)p.ice=false;
+  var s=p.soc,th=s>75?clamp(1-(s-75)/45,.2,1):s<-30?clamp(1+(s+30)/70,0,1):1;
+  if(s<-90||p.short||p.ice)th=0;
+  p.th=th;var a=S.load?1:.25;p.cpu=3.3*th*a;p.gpu=900*th*a;
+  if(S.load){p.thN++;p.thS+=1-th}
+  p.maxS=Math.max(p.maxS,s);p.maxB=Math.max(p.maxB,p.bt);p.maxC=Math.max(p.maxC,p.scr);
+  if(p.bt>130){p.why='🔥 POŻAR BATERII';boom(p);return}
+  var sc=Math.max(1+.09*clamp((p.t-85)/30,0,1),1+.12*clamp((p.bt-100)/30,0,1));
+  e.querySelector('.sc').style.transform='scale('+sc+')';
+  e.querySelector('.front .skin').style.filter='saturate('+(1-clamp((p.scr-70)/40,0,1))+') brightness('+(1-clamp((p.scr-105)/15,0,.7))+')';
+  e.querySelector('.front').classList.toggle('off',p.scr<-80||p.t<-90||p.short||p.ice);
+  if(p.ice)e.querySelectorAll('.frost').forEach(function(x){x.style.opacity=.95});
+  var sx=p.short?'⚡ ZWARCIE':p.ice?'🧊 LÓD':p.scr>85?'Matryca traci kolory':null;if(sx)e.querySelector('.sx').textContent=sx;
+  var st=p.short?'Zwarcie na płycie głównej':p.ice?'Zalany i zamarznięty w lód':Date.now()<p.noteT?p.note:p.bt>100?'Bateria puchnie, ryzyko pożaru':null;if(st)e.querySelector('.st').textContent=st;
+  e.querySelector('.tel').innerHTML=row('SoC',s)+row('Bateria',p.bt)+row('Matryca',p.scr)+'<div>CPU '+p.cpu.toFixed(1)+' GHz · GPU '+Math.round(p.gpu)+' MHz</div>'+(S.load&&th<1?'<div style="color:#e55">⬇ Throttling −'+Math.round((1-th)*100)+'%</div>':'');
+ });
+ if(++tc%5===0)S.log.push(P.map(function(p){return [p.soc,p.bt]}));
+ if(S.log.length>1200)S.log.shift();
+}
+seg('load','load',true);seg('env','env',false);
+document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){var k=b.dataset.m;S.mod[k]=S.mod[k]?0:1;b.classList.toggle('on',!!S.mod[k])}});
+$('ln2').onclick=function(){P.forEach(function(p){if(!p.dead){p.t=-120;p.soc=-120;p.bt=-100;p.scr=-120}})};
+$('water').onclick=function(){P.forEach(function(p){
+ if(p.dead)return;
+ if(p.soc>100){p.why='💥 PĘKNIĘCIE OD PARY';boom(p);return}
+ if(p.t<0){p.ice=true}
+ else if(p.soc>50){p.soc-=35;p.t-=8;p.note='Gwałtowne parowanie wody na gorącym SoC';p.noteT=Date.now()+4000}
+ else if(p.fan){p.short=true}
+ else{p.note='IP68: telefon szczelny, bez szkód';p.noteT=Date.now()+4000}
+})};
+var SC={age:[{a:70,l:1,ms:7000},{a:-70,ms:7000},{a:70,l:2,ms:7000},{a:-70,ms:7000}],des:[{a:45,e:'sun',l:1,ms:15000}],snow:[{a:-60,e:'snow',l:2,ms:15000}]};
+function stopSc(){scT.forEach(clearTimeout);scT=[]}
+function runSc(n){stopSc();S.log=[];P.forEach(function(p){p.maxS=p.maxB=p.maxC=25;p.thS=p.thN=0});var t=0;
+ SC[n].forEach(function(s){scT.push(setTimeout(function(){setT(s.a);S.env=s.e||'norm';S.load=s.l||0;sync('load',S.load);sync('env',S.env)},t));t+=s.ms});
+ scT.push(setTimeout(function(){stopSc();showRep()},t))}
+document.querySelectorAll('[data-sc]').forEach(function(b){b.onclick=function(){runSc(b.dataset.sc)}});
+$('stopSc').onclick=stopSc;
+function showRep(){
+ var c=$('chart'),x=c.getContext('2d'),W=c.width,H=c.height,L=S.log,tx=getComputedStyle(document.body).color,Y=function(v){return H-6-(clamp(v,-120,160)+120)/280*(H-12)};
+ x.clearRect(0,0,W,H);x.fillStyle=tx;x.strokeStyle=tx;x.font='18px sans-serif';
+ x.globalAlpha=.25;x.beginPath();x.moveTo(0,Y(0));x.lineTo(W,Y(0));x.stroke();x.globalAlpha=1;x.fillText('0°C',4,Y(0)-4);
+ [0,1].forEach(function(i){[0,1].forEach(function(j){x.beginPath();x.strokeStyle=i?'#ff4a3a':'#2f9bff';x.lineWidth=3;x.setLineDash(j?[8,6]:[]);
+  L.forEach(function(r,n){var px=n/Math.max(1,L.length-1)*W;n?x.lineTo(px,Y(r[i][j])):x.moveTo(px,Y(r[i][j]))});x.stroke()})});
+ x.setLineDash([]);
+ $('repT').innerHTML=P.map(function(p){var d=p.dead?(p.why||'Zniszczony'):p.short?'Zwarcie':p.maxB>110?'Spuchnięta bateria':p.maxS>95?'Degradacja SoC':'Brak uszkodzeń';return '<p><b>'+p.name+'</b><br>Max SoC '+Math.round(p.maxS)+'°C · bateria '+Math.round(p.maxB)+'°C · matryca '+Math.round(p.maxC)+'°C<br>Średni throttling '+(p.thN?Math.round(p.thS/p.thN*100):0)+'% · Stan: '+d+'</p>'}).join('');
+ $('rep').style.display='block';$('rep').scrollIntoView({behavior:'smooth'});
+}
+$('repBtn').onclick=showRep;
+var r0=$('reset').onclick;$('reset').onclick=function(){stopSc();r0();P.forEach(rs);S.log=[];S.load=0;S.env='norm';sync('load',0);sync('env','norm')};
+setInterval(tick,100);tick();frame();
+</script>
+</body>
+</html>
